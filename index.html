@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="血压日记">
+<title>血压日记</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:20px;color:#1a1a1a;background:#f5f5f0;min-height:100vh}
+.page{max-width:720px;margin:0 auto;padding:1.5rem 1rem 3rem}
+.app-header{text-align:center;margin-bottom:1.5rem}
+.app-title{font-size:28px;font-weight:600;color:#1a1a1a}
+.app-date{font-size:17px;color:#666;margin-top:6px}
+.card{background:#fff;border:1px solid #e8e8e4;border-radius:16px;padding:1.25rem 1.5rem;margin-bottom:1.25rem;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.section-title{font-size:14px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.9rem}
+.bp-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.1rem}
+.bp-row:last-child{margin-bottom:0}
+.bp-label{font-size:18px;color:#444;min-width:80px;line-height:1.4}
+.bp-label small{font-size:13px;color:#999;display:block}
+.bp-ctrl{display:flex;align-items:center;gap:.5rem;flex:1}
+.bp-btn{width:56px;height:56px;border-radius:12px;border:1px solid #ddd;background:#f5f5f0;font-size:28px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#333;flex-shrink:0;user-select:none}
+.bp-btn:active{background:#e8e8e4;transform:scale(.95)}
+.bp-val{font-size:46px;font-weight:600;min-width:88px;text-align:center;color:#1a1a1a}
+.bp-unit{font-size:16px;color:#999;white-space:nowrap}
+.med-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.25rem}
+.med-card{padding:1.25rem .75rem;border-radius:14px;border:2px solid #e8e8e4;cursor:pointer;text-align:center;font-size:20px;font-weight:500;background:#f9f9f7;transition:border-color .15s,background .15s;user-select:none}
+.med-card .med-icon{font-size:34px;display:block;margin-bottom:.4rem}
+.med-card:active{transform:scale(.97)}
+.med-card.selected-yes{border-color:#1D9E75;background:#E1F5EE;color:#085041}
+.med-card.selected-no{border-color:#E24B4A;background:#FCEBEB;color:#791F1F}
+.save-btn{width:100%;padding:1.1rem;border-radius:14px;border:none;background:#1D9E75;color:#fff;font-size:22px;font-weight:600;cursor:pointer;margin-top:.25rem;letter-spacing:.03em}
+.save-btn:active{transform:scale(.98);background:#0F6E56}
+.date-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:.9rem}
+.date-nav-btn{background:#f5f5f0;border:1px solid #e0e0da;border-radius:10px;padding:8px 18px;font-size:20px;cursor:pointer;color:#333}
+.date-nav-btn:active{background:#e8e8e4}
+.cal-month{font-size:20px;font-weight:600}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:.4rem}
+.cal-head{font-size:14px;text-align:center;color:#999;padding:4px 0;font-weight:500}
+.cal-cell{min-height:52px;border-radius:10px;border:1px solid #eee;background:#f9f9f7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:18px;font-weight:500;padding:4px 2px}
+.cal-cell.today{border:2.5px solid #1D9E75;background:#f0fbf7}
+.cal-cell.empty{border-color:transparent;background:transparent}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.dot-green{background:#1D9E75}.dot-yellow{background:#BA7517}.dot-red{background:#E24B4A}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+.sum-cell{background:#f5f5f0;border-radius:12px;padding:.9rem .5rem;text-align:center}
+.sum-num{font-size:38px;font-weight:600}
+.sum-lbl{font-size:14px;color:#777;margin-top:4px}
+.hist-item{padding:1rem 0;border-bottom:1px solid #f0f0ec;display:flex;align-items:center;gap:.9rem}
+.hist-item:last-child{border-bottom:none}
+.hist-date{font-size:16px;color:#888;min-width:72px}
+.hist-bp{font-size:30px;font-weight:600}
+.hist-meta{font-size:15px;color:#888;margin-top:3px}
+.hist-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;margin-top:2px}
+.empty-hist{text-align:center;padding:2.5rem;color:#aaa;font-size:18px}
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);background:rgba(0,0,0,.75);color:#fff;padding:.8rem 1.8rem;border-radius:12px;font-size:18px;z-index:999;transition:transform .2s,opacity .2s;opacity:0;pointer-events:none;white-space:nowrap}
+.toast.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <div class="app-header">
+    <div class="app-title">💓 血压日记</div>
+    <div class="app-date" id="today-label"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">今日血压录入</div>
+    <div class="bp-row">
+      <div class="bp-label">高压<small>收缩压</small></div>
+      <div class="bp-ctrl">
+        <button class="bp-btn" onclick="adj('sys',-1)">−</button>
+        <div class="bp-val" id="sys-val">120</div>
+        <button class="bp-btn" onclick="adj('sys',1)">+</button>
+      </div>
+      <div class="bp-unit">mmHg</div>
+    </div>
+    <div class="bp-row">
+      <div class="bp-label">低压<small>舒张压</small></div>
+      <div class="bp-ctrl">
+        <button class="bp-btn" onclick="adj('dia',-1)">−</button>
+        <div class="bp-val" id="dia-val">80</div>
+        <button class="bp-btn" onclick="adj('dia',1)">+</button>
+      </div>
+      <div class="bp-unit">mmHg</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">今天吃药了吗？</div>
+    <div class="med-row">
+      <div class="med-card" id="med-yes" onclick="selectMed(true)">
+        <span class="med-icon">💊</span>已吃药
+      </div>
+      <div class="med-card" id="med-no" onclick="selectMed(false)">
+        <span class="med-icon">❌</span>没吃药
+      </div>
+    </div>
+  </div>
+
+  <button class="save-btn" onclick="saveRecord()">💾 保存今日记录</button>
+
+  <div style="height:1.5rem"></div>
+
+  <div class="card" style="padding-bottom:1rem">
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="changeMonth(-1)">◀</button>
+      <div class="cal-month" id="cal-month-label"></div>
+      <button class="date-nav-btn" onclick="changeMonth(1)">▶</button>
+    </div>
+    <div class="cal-grid" id="cal-heads"></div>
+    <div class="cal-grid" id="cal-body" style="margin-top:4px"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">本月健康小结</div>
+    <div class="summary-grid">
+      <div class="sum-cell"><div class="sum-num" id="sum-count">0</div><div class="sum-lbl">测量次数</div></div>
+      <div class="sum-cell"><div class="sum-num" style="color:#E24B4A" id="sum-high">0</div><div class="sum-lbl">偏高次数</div></div>
+      <div class="sum-cell"><div class="sum-num" style="color:#BA7517" id="sum-nomeds">0</div><div class="sum-lbl">漏服药天数</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">历史记录</div>
+    <div id="hist-list"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let sys=120,dia=80,medTaken=null;
+const now=new Date();
+let calYear=now.getFullYear(),calMonth=now.getMonth();
+
+function loadData(){try{return JSON.parse(localStorage.getItem('bp_records')||'{}')}catch(e){return{}}}
+function saveData(d){localStorage.setItem('bp_records',JSON.stringify(d))}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+function adj(field,delta){
+  if(field==='sys'){sys=Math.max(60,Math.min(260,sys+delta));document.getElementById('sys-val').textContent=sys;}
+  else{dia=Math.max(40,Math.min(160,dia+delta));document.getElementById('dia-val').textContent=dia;}
+}
+
+function selectMed(v){
+  medTaken=v;
+  document.getElementById('med-yes').className='med-card'+(v?' selected-yes':'');
+  document.getElementById('med-no').className='med-card'+(!v?' selected-no':'');
+}
+
+function bpStatus(s,d){
+  if(s>=140||d>=90)return'red';
+  if(s>=120||d>=80)return'yellow';
+  return'green';
+}
+function colorForStatus(st){return st==='red'?'#E24B4A':st==='yellow'?'#BA7517':'#1D9E75'}
+function emojiForStatus(st){return st==='red'?'🔴':st==='yellow'?'🟡':'🟢'}
+
+function todayKey(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function saveRecord(){
+  if(medTaken===null){showToast('⚠️ 请先选择是否吃药！');return;}
+  const key=todayKey();
+  const data=loadData();
+  data[key]={sys,dia,med:medTaken,ts:Date.now()};
+  saveData(data);
+  medTaken=null;
+  document.getElementById('med-yes').className='med-card';
+  document.getElementById('med-no').className='med-card';
+  renderAll();
+  showToast('✅ 记录已保存！');
+}
+
+function renderTodayLabel(){
+  const d=new Date();
+  const days=['日','一','二','三','四','五','六'];
+  document.getElementById('today-label').textContent=
+    d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日  星期'+days[d.getDay()];
+}
+
+function renderCalendar(){
+  document.getElementById('cal-month-label').textContent=calYear+'年'+(calMonth+1)+'月';
+  document.getElementById('cal-heads').innerHTML=['日','一','二','三','四','五','六']
+    .map(h=>`<div class="cal-head">${h}</div>`).join('');
+  const data=loadData();
+  const first=new Date(calYear,calMonth,1).getDay();
+  const days=new Date(calYear,calMonth+1,0).getDate();
+  const todayStr=todayKey();
+  let cells='';
+  for(let i=0;i<first;i++)cells+=`<div class="cal-cell empty"></div>`;
+  for(let d=1;d<=days;d++){
+    const key=calYear+'-'+String(calMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const rec=data[key];
+    const isToday=key===todayStr;
+    const dot=rec?`<div class="dot dot-${bpStatus(rec.sys,rec.dia)}"></div>`:'';
+    cells+=`<div class="cal-cell${isToday?' today':''}">${d}${dot}</div>`;
+  }
+  document.getElementById('cal-body').innerHTML=cells;
+}
+
+function renderSummary(){
+  const data=loadData();
+  const prefix=calYear+'-'+String(calMonth+1).padStart(2,'0')+'-';
+  const recs=Object.entries(data).filter(([k])=>k.startsWith(prefix)).map(([,v])=>v);
+  document.getElementById('sum-count').textContent=recs.length;
+  document.getElementById('sum-high').textContent=recs.filter(r=>bpStatus(r.sys,r.dia)==='red').length;
+  document.getElementById('sum-nomeds').textContent=recs.filter(r=>!r.med).length;
+}
+
+function renderHistory(){
+  const data=loadData();
+  const keys=Object.keys(data).sort().reverse();
+  const list=document.getElementById('hist-list');
+  if(!keys.length){list.innerHTML='<div class="empty-hist">暂无记录，快去添加第一条吧！</div>';return;}
+  list.innerHTML=keys.slice(0,30).map(k=>{
+    const r=data[k];
+    const st=bpStatus(r.sys,r.dia);
+    const col=colorForStatus(st);
+    const em=emojiForStatus(st);
+    const parts=k.split('-');
+    return`<div class="hist-item">
+      <div class="hist-dot" style="background:${col}"></div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap">
+          <span class="hist-date">${parts[1]}月${parts[2]}日</span>
+          <span class="hist-bp" style="color:${col}">${r.sys}/${r.dia}</span>
+          <span style="font-size:18px">${em}</span>
+        </div>
+        <div class="hist-meta">${r.med?'💊 已吃药':'❌ 未吃药'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAll(){renderCalendar();renderSummary();renderHistory();}
+function changeMonth(delta){
+  calMonth+=delta;
+  if(calMonth>11){calMonth=0;calYear++;}
+  if(calMonth<0){calMonth=11;calYear--;}
+  renderCalendar();renderSummary();
+}
+
+renderTodayLabel();
+renderAll();
+</script>
+</body>
+</html>
